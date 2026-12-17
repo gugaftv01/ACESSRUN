@@ -4,6 +4,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // rota: só as rotas do site (ROTAS em js/app.js) ou vazio. Ao criar rota nova, acrescente o id aqui e em avaliacoesRotas.
     match /atividades/{id} {
       allow read: if true;
       allow create: if request.resource.data.keys().hasOnly(['nome','modalidade','distanciaKm','tempoSeg','esforco','rota','aplausos','criadoEm'])
@@ -12,7 +13,7 @@ service cloud.firestore {
         && request.resource.data.distanciaKm is number && request.resource.data.distanciaKm > 0 && request.resource.data.distanciaKm <= 300
         && request.resource.data.tempoSeg is int && request.resource.data.tempoSeg > 0 && request.resource.data.tempoSeg <= 86400
         && request.resource.data.esforco is int && request.resource.data.esforco >= 1 && request.resource.data.esforco <= 10
-        && request.resource.data.rota is string && request.resource.data.rota.size() <= 20
+        && request.resource.data.rota in ['', 'lago', 'eixo', 'ipe', 'pista', 'orla']
         && request.resource.data.aplausos == 0
         && request.resource.data.criadoEm == request.time;
       // só deixa somar 1 aplauso por vez
@@ -21,24 +22,29 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // itens: só as opções da janela de avaliação (rateDialog em js/app.js)
     match /avaliacoesRotas/{id} {
       allow read: if true;
       allow create: if request.resource.data.keys().hasOnly(['rotaId','nota','itens','criadoEm'])
-        && request.resource.data.rotaId is string && request.resource.data.rotaId.size() <= 20
+        && request.resource.data.rotaId in ['lago', 'eixo', 'ipe', 'pista', 'orla']
         && request.resource.data.nota is int && request.resource.data.nota >= 1 && request.resource.data.nota <= 5
-        && request.resource.data.itens is list && request.resource.data.itens.size() <= 10
+        && request.resource.data.itens is list && request.resource.data.itens.size() <= 6
+        && request.resource.data.itens.hasOnly(['Piso liso', 'Rampas boas', 'Banheiro acessível', 'Bebedouro na altura certa', 'Calçada com buracos', 'Degrau sem rampa'])
         && request.resource.data.criadoEm == request.time;
       allow update, delete: if false;
     }
 
     // Contatos de atletas e guias: ninguém lê pelo site. A equipe vê no Console do Firebase.
     match /cadastrosGuia/{id} {
+      // ritmo e dias: só as opções do formulário (index.html)
       allow create: if request.resource.data.keys().hasOnly(['tipo','nome','cidade','ritmo','dias','contato','consentimento','criadoEm'])
         && request.resource.data.tipo in ['preciso','guia']
         && request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 40
-        && request.resource.data.cidade is string && request.resource.data.cidade.size() <= 60
-        && request.resource.data.contato is string && request.resource.data.contato.size() <= 80
-        && request.resource.data.dias is list && request.resource.data.dias.size() <= 7
+        && request.resource.data.cidade is string && request.resource.data.cidade.size() >= 2 && request.resource.data.cidade.size() <= 60
+        && request.resource.data.contato is string && request.resource.data.contato.size() >= 5 && request.resource.data.contato.size() <= 80
+        && request.resource.data.ritmo in ['Caminhada (acima de 9 min/km)', 'Trote (7 a 9 min/km)', 'Corrida (5 a 7 min/km)', 'Rápido (abaixo de 5 min/km)']
+        && request.resource.data.dias is list && request.resource.data.dias.size() <= 4
+        && request.resource.data.dias.hasOnly(['seg-sex manhã', 'seg-sex noite', 'sábado', 'domingo'])
         && request.resource.data.consentimento == true
         && request.resource.data.criadoEm == request.time;
       allow read, update, delete: if false;
